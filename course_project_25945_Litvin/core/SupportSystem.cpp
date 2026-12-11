@@ -8,7 +8,7 @@
 namespace support {
 namespace {
 
-// Приводит строку к нижнему регистру для регистронезависимого поиска
+// Перевод в нижний регистр для поиска
 std::string toLower(const std::string& s) {
     std::string out = s;
     for (char& ch : out) {
@@ -17,7 +17,7 @@ std::string toLower(const std::string& s) {
     return out;
 }
 
-// Заменяет переносы строк на пробелы, чтобы при построчном сохранении в файл не ломался формат
+// Убираем переносы строк, чтобы не ломать чтение файла
 std::string sanitizeLine(const std::string& s) {
     std::string out = s;
     for (char& ch : out) {
@@ -30,7 +30,7 @@ std::string sanitizeLine(const std::string& s) {
 
 } // namespace
 
-// По умолчанию активна стратегия подбора по навыкам и минимальной загрузке
+// По умолчанию подбор по навыкам и загрузке
 SupportSystem::SupportSystem() : strategy_(&skillStrategy_) {}
 
 void SupportSystem::addClient(const Client& client) {
@@ -76,7 +76,7 @@ int SupportSystem::calculateSlaHours(Severity severity, ClientTier tier) {
         case Severity::Low:      baseHours = 24; break;
     }
 
-    // Более высокий тариф сокращает допустимое время реакции
+    // Для высокого тарифа срок меньше
     double factor = 1.0;
     if (tier == ClientTier::Business) factor = 0.75;
     else if (tier == ClientTier::Enterprise) factor = 0.5;
@@ -123,7 +123,7 @@ bool SupportSystem::autoAssignTicket(int ticketId, const std::string& actorId) {
     const User& actor = requireUser(actorId);
     Ticket& ticket = requireTicket(ticketId);
 
-    // Выбираем оператора через текущую стратегию
+    // Подбираем агента выбранной стратегией
     std::string chosenAgent = strategy_->selectAgent(ticket, agents_, tickets_);
     if (chosenAgent.empty()) {
         return false;
@@ -165,7 +165,7 @@ std::vector<int> SupportSystem::checkSlaAndEscalate(const std::string& superviso
     const User& sup = requireUser(supervisorId);
     std::vector<int> escalatedIds;
 
-    // Эскалируем все тикеты, которые нарушили SLA и ещё не эскалированы
+    // Эскалируем просроченные тикеты
     for (Ticket& t : tickets_) {
         if (t.isActive() && t.getStatus() != TicketStatus::Escalated &&
             t.isSlaBreached(currentHour_)) {
@@ -188,7 +188,7 @@ const Ticket* SupportSystem::findTicket(int ticketId) const {
     return nullptr;
 }
 
-// Приоритет тикета определяется по формуле приоритет > дедлайн SLA < ID
+// Сортировка очереди: приоритет -> дедлайн SLA -> ID
 std::vector<Ticket> SupportSystem::getPrioritizedQueue() const {
     std::vector<Ticket> queue;
     for (const Ticket& t : tickets_) {
@@ -222,7 +222,7 @@ std::vector<Ticket> SupportSystem::searchByText(const std::string& query) const 
     return result;
 }
 
-// Подсчёт активных тикетов у конкретного агента
+// Сколько активных тикетов у агента
 int SupportSystem::countAgentActiveTickets(const std::string& agentId) const {
     int count = 0;
     for (const Ticket& t : tickets_) {
@@ -233,7 +233,7 @@ int SupportSystem::countAgentActiveTickets(const std::string& agentId) const {
     return count;
 }
 
-// Сбор общей статистики по системе
+// Сбор статистики
 SystemMetrics SupportSystem::computeMetrics() const {
     SystemMetrics m;
     m.totalTickets = static_cast<int>(tickets_.size());

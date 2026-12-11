@@ -8,7 +8,7 @@
 
 namespace support {
 
-// Сводная статистика по работе службы поддержки
+// Статистика системы
 struct SystemMetrics {
     int totalTickets = 0;
     int openTickets = 0;
@@ -21,28 +21,28 @@ struct SystemMetrics {
 };
 
 
-// Основной класс системы поддержки, управляющий пользователями и тикетами
+// Класс системы поддержки
 class SupportSystem {
 public:
     SupportSystem();
 
-    // Регистрация участников системы
+    // Добавление пользователей
     void addClient(const Client& client);
     void addAgent(const SupportAgent& agent);
     void addSupervisor(const Supervisor& supervisor);
 
-    // Поиск пользователя по ID
+    // Полиморфный поиск любого пользователя по ID
     const User* findUser(const std::string& userId) const;
     const std::vector<SupportAgent>& getAgents() const { return agents_; }
 
-    // Переключение стратегии маршрутизации на лету
+    // Выбор стратегии
     void useSkillAndLoadStrategy() { strategy_ = &skillStrategy_; }
     void useLeastLoadStrategy() { strategy_ = &leastLoadStrategy_; }
     std::string currentStrategyName() const { return strategy_->name(); }
 
     int getCurrentHour() const { return currentHour_; }
 
-    // Основные операции с заявками
+    // Операции с тикетами
     int createTicket(const std::string& clientId,
     const std::string& title,
     const std::string& description,
@@ -62,24 +62,25 @@ public:
     void advanceTime(int hours);
     std::vector<int> checkSlaAndEscalate(const std::string& supervisorId);
 
-    // Поиск, сортированная очередь и аналитика
+    // Поиск, очередь и статистика
     const Ticket* findTicket(int ticketId) const;
     std::vector<Ticket> getPrioritizedQueue() const;
     std::vector<Ticket> searchByText(const std::string& query) const;
     int countAgentActiveTickets(const std::string& agentId) const;
     SystemMetrics computeMetrics() const;
 
-    // Сохранение и загрузка заявок в текстовый файл
+    // Работа с файлами
     void saveToFile(const std::string& filePath) const;
     void loadFromFile(const std::string& filePath);
 
 private:
-    // Расчёт приоритета тикета
+    // Математическая модель приоритета: P(t) = 3*Severity + 1.5*Tier + 0.25*WaitHours (+3 при эскалации)
     static double calculatePriority(Severity severity,
-                                    ClientTier tier,
-                                    TicketStatus status,
-                                    int waitHours);
-    // Расчёт нормативного срока SLA в часах
+    ClientTier tier,
+    TicketStatus status,
+    int waitHours);
+
+    // Расчёт срока SLA
     static int calculateSlaHours(Severity severity, ClientTier tier);
 
     Ticket& requireTicket(int ticketId);
@@ -90,10 +91,10 @@ private:
     std::vector<Supervisor> supervisors_;
     std::vector<Ticket> tickets_;
 
-    int currentHour_ = 0;  // Модельные часы от старта системы
-    int nextTicketId_ = 1; // Счётчик для автоинкремента ID заявок
+    int currentHour_ = 0;
+    int nextTicketId_ = 1;
 
-    // Текущая стратегия назначения
+    // Обе стратегии лежат внутри объекта, strategy_ полиморфно указывает на активную
     SkillAndLoadStrategy skillStrategy_;
     LeastLoadStrategy leastLoadStrategy_;
     AssignmentStrategy* strategy_;

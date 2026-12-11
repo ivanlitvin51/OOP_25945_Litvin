@@ -3,7 +3,7 @@
 namespace support {
 namespace {
 
-// Подсчитывает количество открытых (активных) заявок у конкретного оператора
+// Активные тикеты агента
 int countActiveForAgent(const std::string& agentId, const std::vector<Ticket>& allTickets) {
     int count = 0;
     for (const Ticket& t : allTickets) {
@@ -14,12 +14,12 @@ int countActiveForAgent(const std::string& agentId, const std::vector<Ticket>& a
     return count;
 }
 
-// Общий алгоритм выбора оператора с минимальной загрузкой;
-// параметр requireSkill определяет, нужно ли проверять совпадение компетенции
+// Поиск самого свободного агента (при requireSkill проверяем навык)
 std::string findLeastLoaded(const Ticket& ticket,
-                            const std::vector<SupportAgent>& agents,
-                            const std::vector<Ticket>& allTickets,
-                            bool requireSkill) {
+    const std::vector<SupportAgent>& agents,
+    const std::vector<Ticket>& allTickets,
+    bool requireSkill) {
+
     std::string bestId;
     int bestLoad = 1000000;
 
@@ -28,7 +28,7 @@ std::string findLeastLoaded(const Ticket& ticket,
             continue;
         }
         int load = countActiveForAgent(agent.getId(), allTickets);
-        // Берём оператора, только если он не исчерпал свой лимит активных заявок
+        // Проверяем лимит тикетов у агента
         if (load < agent.getMaxActiveTickets() && load < bestLoad) {
             bestLoad = load;
             bestId = agent.getId();
@@ -40,14 +40,18 @@ std::string findLeastLoaded(const Ticket& ticket,
 } // namespace
 
 std::string SkillAndLoadStrategy::selectAgent(const Ticket& ticket,
-                                              const std::vector<SupportAgent>& agents,
-                                              const std::vector<Ticket>& allTickets) const {
+    const std::vector<SupportAgent>& agents,
+    const std::vector<Ticket>& allTickets)
+    
+    const {
     return findLeastLoaded(ticket, agents, allTickets, true);
 }
 
 std::string LeastLoadStrategy::selectAgent(const Ticket& ticket,
-                                           const std::vector<SupportAgent>& agents,
-                                           const std::vector<Ticket>& allTickets) const {
+    const std::vector<SupportAgent>& agents,
+    const std::vector<Ticket>& allTickets) 
+
+    const {
     return findLeastLoaded(ticket, agents, allTickets, false);
 }
 

@@ -10,7 +10,7 @@ using namespace support;
 
 namespace {
 
-// Стандартный набор пользователей для тестов
+// Вспомогательная функция создаёт стандартный набор пользователей для каждого теста
 SupportSystem makeSampleSystem() {
     SupportSystem sys;
     sys.addClient(Client("c1", "Alice", ClientTier::Standard));
@@ -24,7 +24,7 @@ SupportSystem makeSampleSystem() {
 
 } // namespace
 
-// Конечный автомат статусов и права ролей
+// 1. Проверка конечного автомата статусов и разграничения прав доступа ролей
 TEST(SupportSystemTest, LifecycleAndPermissions) {
     SupportSystem sys = makeSampleSystem();
     int id = sys.createTicket("c1", "Login bug", "Token fails",
@@ -50,14 +50,14 @@ TEST(SupportSystemTest, LifecycleAndPermissions) {
     EXPECT_EQ(sys.findTicket(id)->getStatus(), TicketStatus::Closed);
 }
 
-    // Рост приоритета при ожидании
+// 2. Проверка модели старения приоритета: старый тикет не «голодает» в очереди
 TEST(SupportSystemTest, PriorityAgingPreventsStarvation) {
     SupportSystem sys = makeSampleSystem();
     int lowId = sys.createTicket("c1", "Minor typo", "Text",
                                  TicketCategory::Technical, Severity::Low);
     double initialPriority = sys.findTicket(lowId)->getPriority();
 
-    // Через 60 часов ожидания старый тикет поднимается в приоритете
+    // Через 60 часов ожидания старый низкоприоритетный тикет накапливает бонус старения
     sys.advanceTime(60);
     EXPECT_GT(sys.findTicket(lowId)->getPriority(), initialPriority);
 
@@ -71,7 +71,7 @@ TEST(SupportSystemTest, PriorityAgingPreventsStarvation) {
     EXPECT_EQ(queue[1].getId(), highId);
 }
 
-// Стратегии назначения и лимит агента
+// 3. Проверка стратегий назначения (SkillAndLoad и LeastLoad) и учёта лимита заявок
 TEST(SupportSystemTest, AssignmentStrategiesAndCapacity) {
     SupportSystem sys = makeSampleSystem();
     int t1 = sys.createTicket("c1", "Tech 1", "D1", TicketCategory::Technical, Severity::Medium);
@@ -96,7 +96,7 @@ TEST(SupportSystemTest, AssignmentStrategiesAndCapacity) {
     EXPECT_EQ(sys.findTicket(t4)->getAgentId(), "a1");
 }
 
-// Расчёт SLA, эскалация и метрики
+// 4. Проверка расчёта SLA по тарифам, автоматической эскалации и метрик
 TEST(SupportSystemTest, SlaBreachEscalationAndMetrics) {
     SupportSystem sys = makeSampleSystem();
     int stdCrit = sys.createTicket("c1", "Std", "D", TicketCategory::Technical, Severity::Critical);
@@ -118,7 +118,7 @@ TEST(SupportSystemTest, SlaBreachEscalationAndMetrics) {
     EXPECT_EQ(m.slaBreachedTickets, 1);
 }
 
-// Сохранение и загрузка заявок из файла
+// 5. Проверка сохранения заявок в файл и их полного восстановления
 TEST(SupportSystemTest, SaveAndLoadPreservesTickets) {
     const std::string path = "test_simple_db.txt";
     std::remove(path.c_str());

@@ -1,0 +1,189 @@
+#include <iostream>
+#include <string>
+#include <cctype>
+#include <stdexcept>
+#include <utility>
+
+class Groupmate {
+private:
+    static unsigned count;
+    static unsigned nextId;
+    static const std::string class_name;
+
+    const unsigned id;
+    std::string firstName;
+    std::string lastName;
+    int age;
+    int* marks;
+    int marksCount;
+
+    void normalize();
+
+public:
+    Groupmate();
+    Groupmate(const std::string& fn, const std::string& ln, int a, const int* m, int cnt);
+    Groupmate(const Groupmate& other);
+    Groupmate(Groupmate&& other) noexcept;
+    Groupmate& operator=(const Groupmate& other);
+    Groupmate& operator=(Groupmate&& other) noexcept;
+    ~Groupmate();
+
+    std::string getFirstName() const { return firstName; }
+    std::string getLastName() const { return lastName; }
+    int getAge() const { return age; }
+    int getMarksCount() const { return marksCount; }
+    int getMark(int i) const {
+        if (i < 0 || i >= marksCount) throw std::out_of_range("index out of range");
+        return marks[i];
+    }
+    unsigned getId() const { return id; }
+
+    void setFirstName(const std::string& fn) { firstName = fn; normalize(); }
+    void setLastName(const std::string& ln) { lastName = ln; normalize(); }
+    void setAge(int a) { age = a; normalize(); }
+
+    static unsigned getCount() { return count; }
+    static void printCount() { std::cout << "Total " << class_name << ": " << count << std::endl; }
+
+    bool operator<(const Groupmate& o) const { return id < o.id; }
+
+    friend std::ostream& operator<<(std::ostream&, const Groupmate&);
+    friend std::istream& operator>>(std::istream&, Groupmate&);
+};
+
+unsigned Groupmate::count = 0;
+unsigned Groupmate::nextId = 1;
+const std::string Groupmate::class_name = "Groupmate";
+
+void Groupmate::normalize() {
+    if (firstName.empty()) throw std::invalid_argument("first name is empty");
+    if (lastName.empty()) throw std::invalid_argument("last name is empty");
+    if (age < 16 || age > 100) throw std::out_of_range("age out of [16,100]");
+    for (int i = 0; i < marksCount; ++i)
+        if (marks[i] < 2 || marks[i] > 5) throw std::out_of_range("mark out of [2,5]");
+
+    std::string* fields[2] = { &firstName, &lastName };
+    for (int f = 0; f < 2; ++f) {
+        std::string& s = *fields[f];
+        if (!s.empty()) {
+            s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0])));
+            for (std::size_t i = 1; i < s.size(); ++i)
+                s[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(s[i])));
+        }
+    }
+}
+
+Groupmate::Groupmate()
+    : id(nextId++), firstName("Ivan"), lastName("Ivanov"), age(18), marksCount(0), marks(nullptr) {
+    ++count;
+}
+
+Groupmate::Groupmate(const std::string& fn, const std::string& ln, int a, const int* m, int cnt)
+    : id(nextId++), firstName(fn), lastName(ln), age(a), marksCount(cnt), marks(nullptr) {
+    if (cnt > 0) {
+        marks = new int[cnt];
+        for (int i = 0; i < cnt; ++i) marks[i] = m[i];
+    }
+    ++count;
+    try { normalize(); }
+    catch (...) { --count; delete[] marks; throw; }
+}
+
+Groupmate::Groupmate(const Groupmate& o)
+    : id(nextId++), firstName(o.firstName), lastName(o.lastName), age(o.age), marksCount(o.marksCount), marks(nullptr) {
+    if (marksCount > 0) {
+        marks = new int[marksCount];
+        for (int i = 0; i < marksCount; ++i) marks[i] = o.marks[i];
+    }
+    ++count;
+}
+
+Groupmate::Groupmate(Groupmate&& o) noexcept
+    : id(nextId++), firstName(std::move(o.firstName)), lastName(std::move(o.lastName)),
+      age(o.age), marks(o.marks), marksCount(o.marksCount) {
+    o.marks = nullptr;
+    o.marksCount = 0;
+    o.age = 0;
+    ++count;
+}
+
+Groupmate& Groupmate::operator=(const Groupmate& o) {
+    if (this == &o) return *this;
+    firstName = o.firstName;
+    lastName = o.lastName;
+    age = o.age;
+    delete[] marks;
+    marksCount = o.marksCount;
+    marks = nullptr;
+    if (marksCount > 0) {
+        marks = new int[marksCount];
+        for (int i = 0; i < marksCount; ++i) marks[i] = o.marks[i];
+    }
+    return *this;
+}
+
+Groupmate& Groupmate::operator=(Groupmate&& o) noexcept {
+    if (this == &o) return *this;
+    delete[] marks;
+    firstName = std::move(o.firstName);
+    lastName = std::move(o.lastName);
+    age = o.age;
+    marks = o.marks;
+    marksCount = o.marksCount;
+    o.marks = nullptr;
+    o.marksCount = 0;
+    o.age = 0;
+    return *this;
+}
+
+Groupmate::~Groupmate() {
+    --count;
+    delete[] marks;
+}
+
+std::ostream& operator<<(std::ostream& os, const Groupmate& g) {
+    os << "Groupmate{id=" << g.id << ", class=" << Groupmate::class_name
+       << ", count=" << Groupmate::count
+       << ", name=\"" << g.firstName << " " << g.lastName << "\""
+       << ", age=" << g.age << ", marks=[";
+    for (int i = 0; i < g.marksCount; ++i) {
+        if (i) os << ", ";
+        os << g.marks[i];
+    }
+    os << "]}";
+    return os;
+}
+
+std::istream& operator>>(std::istream& is, Groupmate& g) {
+    std::string fn, ln; int a, n;
+    is >> fn >> ln >> a >> n;
+    if (!is) return is;
+    int* m = nullptr;
+    if (n > 0) {
+        m = new int[n];
+        for (int i = 0; i < n; ++i) is >> m[i];
+        if (!is) { delete[] m; return is; }
+    }
+    try {
+        g.setFirstName(fn);
+        g.setLastName(ln);
+        g.setAge(a);
+        delete[] g.marks;
+        g.marks = m;
+        g.marksCount = n;
+        g.normalize();
+    } catch (...) { delete[] m; throw; }
+    return is;
+}
+
+int main() {
+    int m1[] = {4, 5, 3};
+    Groupmate src("ivan", "petrov", 20, m1, 3);
+    Groupmate copyObj(src);
+    Groupmate moveObj(std::move(src));
+    Groupmate dst("anna", "sidorova", 19, nullptr, 0);
+    dst = copyObj;
+    Groupmate dst2("boris", "kuznetsov", 21, nullptr, 0);
+    dst2 = std::move(moveObj);
+    return 0;
+}

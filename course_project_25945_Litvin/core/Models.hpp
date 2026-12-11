@@ -45,7 +45,7 @@ enum class TicketStatus {
     Escalated // Эскалировано из-за срочности или нарушения SLA
 };
 
-// Преобразование перечислений в читаемые строки для вывода в CLI и логи
+// Перевод enum в строку
 std::string toString(UserRole role);
 std::string toString(ClientTier tier);
 std::string toString(TicketCategory category);
@@ -177,7 +177,7 @@ public:
     void addComment(const User& author, const std::string& text, int currentHour);
     void updatePriority(double newPriority);
 
-    // Служебный метод для восстановления сохранённого состояния при чтении из файла
+    // Восстановление тикета при загрузке из файла
     void restoreState(TicketStatus status,
                       const std::string& agentId,
                       int resolvedHour,
